@@ -1,0 +1,49 @@
+# Dependencies & build output
+node_modules/
+dist/
+.wrangler/
+
+# Environment & local secrets
+.env
+.env*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Firebase / Google Service Account JSON
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+*service_account*.json
+serviceAccountKey.json
+google-credentials*.json
+credentials*.json
+
+# Agent skills, AI Studio, & instruction files
+.aistudio/
+metadata.json
+.agents/
+.antigravity/
+.antigravity-plugin/
+.claude/
+.claude-plugin/
+.codex/
+.codex-plugin/
+.cursor/
+.cursor-plugin/
+.gemini/
+skills/
+anti-slop/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+antislop.md
+
+# Local guides
+DEPLOY_CLOUDFLARE_GUIDE.md
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

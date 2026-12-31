@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id" data-accent="maroon">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#7B2A3E" />
+    <title>WeddingPlanner - Perencana Pernikahan Personal</title>
+    <meta
+      name="description"
+      content="Catat anggaran nikah, daftar tamu, seserahan, berkas KUA, vendor, mahar, tugas, dan jadwal persiapan dalam Rupiah."
+    />
+    <meta property="og:site_name" content="WeddingPlanner" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="/" />
+    <meta property="og:title" content="WeddingPlanner - Perencana Pernikahan Personal" />
+    <meta
+      property="og:description"
+      content="Catat anggaran nikah, daftar tamu, seserahan, berkas KUA, vendor, mahar, tugas, dan jadwal persiapan dalam Rupiah."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:secure_url" content="/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="WeddingPlanner - Perencana Pernikahan Personal" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="WeddingPlanner - Perencana Pernikahan Personal" />
+    <meta
+      name="twitter:description"
+      content="Catat anggaran nikah, daftar tamu, seserahan, berkas KUA, vendor, mahar, tugas, dan jadwal persiapan dalam Rupiah."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image:alt" content="WeddingPlanner - Perencana Pernikahan Personal" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('wedding_planner_appearance_v1');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var mode = parsed && parsed.mode === 'dark' ? 'dark' : 'light';
+          var validAccents = ['maroon', 'sage', 'biru', 'lavender', 'peach', 'blush'];
+          var accent =
+            parsed && validAccents.indexOf(parsed.accent) !== -1 ? parsed.accent : 'maroon';
+          var root = document.documentElement;
+          root.classList.toggle('dark', mode === 'dark');
+          root.dataset.accent = accent;
+          root.style.colorScheme = mode;
+        } catch (e) {
+          document.documentElement.dataset.accent = 'maroon';
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Courier+Prime:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,523 @@
+{
+  "entities": {
+    "WeddingWorkspace": {
+      "title": "WeddingWorkspace",
+      "description": "Shared wedding planner root workspace accessible exclusively by the two allowed couple accounts.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^main$",
+          "description": "Fixed workspace identifier ('main')."
+        },
+        "groomName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama Pengantin Pria."
+        },
+        "brideName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama Pengantin Wanita."
+        },
+        "weddingDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Save The Date in YYYY-MM-DD format or empty string."
+        },
+        "weddingBudget": {
+          "type": "number",
+          "description": "Total target Anggaran Wedding in IDR."
+        },
+        "seserahanBudget": {
+          "type": "number",
+          "description": "Total target Budget Seserahan in IDR."
+        },
+        "optionsInitialized": {
+          "type": "boolean",
+          "description": "Indicates whether custom plannerOptions subcollection has been initialized."
+        },
+        "migratedFromUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional legacy user UID from which initial data was migrated."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "groomName",
+        "brideName",
+        "weddingDate",
+        "weddingBudget",
+        "seserahanBudget",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BudgetItem": {
+      "title": "BudgetItem",
+      "description": "Single line item inside Budget Wedding Planner with payment deadline and notification tracking.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 20, "enum": ["Belum", "On Progress", "Done"] },
+        "budget": { "type": "number" },
+        "realisasi": { "type": "number" },
+        "dpLunas": { "type": "number" },
+        "deadline": { "type": "string", "maxLength": 10 },
+        "lastNotifiedDate": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "vendorId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "categoryId",
+        "name",
+        "status",
+        "budget",
+        "realisasi",
+        "dpLunas",
+        "deadline",
+        "notes",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SeserahanItem": {
+      "title": "SeserahanItem",
+      "description": "Single item inside List Seserahan grouped by category.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "barang": { "type": "string", "maxLength": 160 },
+        "brand": { "type": "string", "maxLength": 120 },
+        "anggaran": { "type": "number" },
+        "realisasi": { "type": "number" },
+        "status": { "type": "string", "maxLength": 20, "enum": ["Belum", "On Progress", "Done"] },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "categoryId",
+        "barang",
+        "brand",
+        "anggaran",
+        "realisasi",
+        "status",
+        "keterangan",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuestItem": {
+      "title": "GuestItem",
+      "description": "Invited guest record inside List Daftar Tamu.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "nama": { "type": "string", "maxLength": 160 },
+        "tamuDari": { "type": "string", "maxLength": 10, "enum": ["CPW", "CPP"] },
+        "hubungan": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "jenisUndangan": { "type": "string", "maxLength": 16, "enum": ["Cetak", "Digital"] },
+        "jumlahTamu": { "type": "number" },
+        "status": { "type": "string", "maxLength": 16, "enum": ["Belum", "Terkirim"] },
+        "rsvpStatus": { "type": "string", "maxLength": 20, "enum": ["Menunggu", "Hadir", "Berhalangan"] },
+        "keterangan": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "nama",
+        "tamuDari",
+        "hubungan",
+        "jenisUndangan",
+        "jumlahTamu",
+        "status",
+        "rsvpStatus",
+        "keterangan",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KuaRequirementItem": {
+      "title": "KuaRequirementItem",
+      "description": "Official KUA document requirement row for CPW or CPP.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "side": { "type": "string", "maxLength": 10, "enum": ["CPW", "CPP"] },
+        "order": { "type": "number" },
+        "label": { "type": "string", "maxLength": 200 },
+        "price": { "type": "number" },
+        "done": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "side",
+        "order",
+        "label",
+        "price",
+        "done",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KuaWorkflowStep": {
+      "title": "KuaWorkflowStep",
+      "description": "Step in Alur Pendaftaran Pernikahan for CPW or CPP.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "side": { "type": "string", "maxLength": 10, "enum": ["CPW", "CPP"] },
+        "stepNumber": { "type": "number" },
+        "title": { "type": "string", "maxLength": 240 },
+        "note": { "type": "string", "maxLength": 300 },
+        "done": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "side",
+        "stepNumber",
+        "title",
+        "note",
+        "done",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VendorItem": {
+      "title": "VendorItem",
+      "description": "Wedding vendor record inside List Vendor with optional paymentDeadline and notification tracking.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contact": { "type": "string", "maxLength": 120 },
+        "packageDesc": { "type": "string", "maxLength": 500 },
+        "estimatedPrice": { "type": "number" },
+        "agreedPrice": { "type": "number" },
+        "deposit": { "type": "number" },
+        "paymentDeadline": { "type": "string", "maxLength": 10 },
+        "lastNotifiedDate": { "type": "string", "maxLength": 10 },
+        "dealStatus": { "type": "string", "maxLength": 20, "enum": ["Survei", "Shortlist", "Deal", "Batal"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "name",
+        "categoryId",
+        "contact",
+        "packageDesc",
+        "estimatedPrice",
+        "agreedPrice",
+        "deposit",
+        "dealStatus",
+        "notes",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChecklistTask": {
+      "title": "ChecklistTask",
+      "description": "Wedding preparation task inside Checklist Nikah with notification tracking.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 60 },
+        "priority": { "type": "string", "maxLength": 20, "enum": ["Tinggi", "Sedang", "Rendah"] },
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "lastNotifiedDate": { "type": "string", "maxLength": 10 },
+        "pic": { "type": "string", "maxLength": 20, "enum": ["CPW", "CPP", "Bersama"] },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "title",
+        "category",
+        "priority",
+        "dueDate",
+        "pic",
+        "completed",
+        "notes",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimelineEvent": {
+      "title": "TimelineEvent",
+      "description": "Wedding preparation milestone inside Timeline with notification tracking.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "phase": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "date": { "type": "string", "maxLength": 10 },
+        "lastNotifiedDate": { "type": "string", "maxLength": 10 },
+        "pic": { "type": "string", "maxLength": 20, "enum": ["CPW", "CPP", "Bersama"] },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "title",
+        "phase",
+        "date",
+        "pic",
+        "completed",
+        "notes",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MaharItem": {
+      "title": "MaharItem",
+      "description": "Dowry item inside List Mahar.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "namaBarang": { "type": "string", "maxLength": 160 },
+        "spesifikasi": { "type": "string", "maxLength": 240 },
+        "anggaran": { "type": "number" },
+        "realisasi": { "type": "number" },
+        "status": { "type": "string", "maxLength": 20, "enum": ["Belum", "On Progress", "Done"] },
+        "keterangan": { "type": "string", "maxLength": 400 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "namaBarang",
+        "spesifikasi",
+        "anggaran",
+        "realisasi",
+        "status",
+        "keterangan",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlannerOption": {
+      "title": "PlannerOption",
+      "description": "User-configurable category, phase, or option item for budget, seserahan, timeline, tasks, and guests.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "group": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "budgetCategory",
+            "seserahanCategory",
+            "timelinePhase",
+            "taskCategory",
+            "guestRelation"
+          ]
+        },
+        "key": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "order": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "group",
+        "key",
+        "label",
+        "order",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationRecipient": {
+      "title": "NotificationRecipient",
+      "description": "Email address subscribed to daily wedding reminder digests. Does NOT grant application login access.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^main$" },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "label": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "maxLength": 20, "enum": ["Utama", "Pasangan", "Tambahan"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "email",
+        "label",
+        "role",
+        "active",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationMeta": {
+      "title": "NotificationMeta",
+      "description": "Server-only metadata for test email cooldown and cron audit (inaccessible to client SDKs).",
+      "type": "object",
+      "properties": {
+        "lastTestEmailAt": { "type": "number" },
+        "lastTestEmailBy": { "type": "string", "maxLength": 160 },
+        "lastCronRunDate": { "type": "string", "maxLength": 10 }
+      }
+    },
+    "LegacyUserProfile": {
+      "title": "LegacyUserProfile",
+      "description": "Legacy per-user profile retained read-only for automatic one-time migration into /workspaces/main.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 }
+      }
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/WeddingWorkspace" },
+      "description": "Shared wedding planner root document ('main') locked to the 2 allowed couple accounts."
+    },
+    "/workspaces/{workspaceId}/plannerOptions/{optionId}": {
+      "schema": { "$ref": "#/entities/PlannerOption" },
+      "description": "Shared categories, phases, and options."
+    },
+    "/workspaces/{workspaceId}/budgetItems/{itemId}": {
+      "schema": { "$ref": "#/entities/BudgetItem" },
+      "description": "Shared wedding budget items with deadline and lastNotifiedDate."
+    },
+    "/workspaces/{workspaceId}/seserahanItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SeserahanItem" },
+      "description": "Shared seserahan items."
+    },
+    "/workspaces/{workspaceId}/guests/{guestId}": {
+      "schema": { "$ref": "#/entities/GuestItem" },
+      "description": "Shared guest list."
+    },
+    "/workspaces/{workspaceId}/kuaRequirements/{itemId}": {
+      "schema": { "$ref": "#/entities/KuaRequirementItem" },
+      "description": "Shared KUA document requirements."
+    },
+    "/workspaces/{workspaceId}/kuaWorkflowSteps/{stepId}": {
+      "schema": { "$ref": "#/entities/KuaWorkflowStep" },
+      "description": "Shared KUA registration workflow steps."
+    },
+    "/workspaces/{workspaceId}/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/VendorItem" },
+      "description": "Shared vendor records with optional paymentDeadline and lastNotifiedDate."
+    },
+    "/workspaces/{workspaceId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ChecklistTask" },
+      "description": "Shared checklist tasks with dueDate and lastNotifiedDate."
+    },
+    "/workspaces/{workspaceId}/timelineEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/TimelineEvent" },
+      "description": "Shared timeline milestones with date and lastNotifiedDate."
+    },
+    "/workspaces/{workspaceId}/maharItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MaharItem" },
+      "description": "Shared mahar items."
+    },
+    "/workspaces/{workspaceId}/notificationRecipients/{recipientId}": {
+      "schema": { "$ref": "#/entities/NotificationRecipient" },
+      "description": "Recipient email addresses for daily automated reminder digests."
+    },
+    "/workspaces/{workspaceId}/notificationMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/NotificationMeta" },
+      "description": "Server-only notification cooldown and cron run metadata (blocked from client SDK)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/LegacyUserProfile" },
+      "description": "Legacy read-only root document kept for zero-data-loss migration into /workspaces/main."
+    }
+  }
+}

@@ -1,0 +1,626 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Daftar 2 akun Google pasangan yang diizinkan mengakses ruang kerja bersama
+    function isAllowedCouple() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'partner1@example.com',
+          'partner2@example.com'
+        ];
+    }
+
+    function isMainWorkspace(workspaceId) {
+      return workspaceId == 'main';
+    }
+
+    function parentWorkspaceExists(workspaceId) {
+      return isMainWorkspace(workspaceId)
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.workspaceId == workspaceId;
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0 && val <= 100000000000;
+    }
+
+    function isValidIsoDateOrEmpty(val) {
+      return val is string && (val == '' || (val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
+    function isValidCategoryKey(val) {
+      return val is string && val.size() >= 1 && val.size() <= 60 && val.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidItemStatus(val) {
+      return val in ['Belum', 'On Progress', 'Done'];
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 160
+        && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidWeddingWorkspace(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'groomName', 'brideName', 'weddingDate', 'weddingBudget', 'seserahanBudget', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'groomName', 'brideName', 'weddingDate', 'weddingBudget', 'seserahanBudget', 'optionsInitialized', 'migratedFromUid', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.groomName is string && data.groomName.size() <= 120
+        && data.brideName is string && data.brideName.size() <= 120
+        && isValidIsoDateOrEmpty(data.weddingDate)
+        && isNonNegNumber(data.weddingBudget)
+        && isNonNegNumber(data.seserahanBudget)
+        && (!('optionsInitialized' in data) || data.optionsInitialized is bool)
+        && (!('migratedFromUid' in data) || (data.migratedFromUid is string && data.migratedFromUid.size() <= 128))
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlannerOption(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'group', 'key', 'label', 'order', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'group', 'key', 'label', 'order', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.group in ['budgetCategory', 'seserahanCategory', 'timelinePhase', 'taskCategory', 'guestRelation']
+        && data.key is string && data.key.size() >= 1 && data.key.size() <= 80
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && (data.order is int && data.order >= 1 && data.order <= 100)
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBudgetItem(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'categoryId', 'name', 'status', 'budget', 'realisasi', 'dpLunas', 'deadline', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'categoryId', 'name', 'status', 'budget', 'realisasi', 'dpLunas', 'deadline', 'lastNotifiedDate', 'notes', 'vendorId', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && isValidCategoryKey(data.categoryId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isValidItemStatus(data.status)
+        && isNonNegNumber(data.budget)
+        && isNonNegNumber(data.realisasi)
+        && isNonNegNumber(data.dpLunas)
+        && isValidIsoDateOrEmpty(data.deadline)
+        && (!('lastNotifiedDate' in data) || isValidIsoDateOrEmpty(data.lastNotifiedDate))
+        && data.notes is string && data.notes.size() <= 500
+        && (!('vendorId' in data) || (data.vendorId is string && data.vendorId.size() <= 128))
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeserahanItem(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'categoryId', 'barang', 'brand', 'anggaran', 'realisasi', 'status', 'keterangan', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'categoryId', 'barang', 'brand', 'anggaran', 'realisasi', 'status', 'keterangan', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && isValidCategoryKey(data.categoryId)
+        && data.barang is string && data.barang.size() >= 1 && data.barang.size() <= 160
+        && data.brand is string && data.brand.size() <= 120
+        && isNonNegNumber(data.anggaran)
+        && isNonNegNumber(data.realisasi)
+        && isValidItemStatus(data.status)
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuestItem(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'nama', 'tamuDari', 'hubungan', 'jenisUndangan', 'jumlahTamu', 'status', 'rsvpStatus', 'keterangan', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'nama', 'tamuDari', 'hubungan', 'jenisUndangan', 'jumlahTamu', 'status', 'rsvpStatus', 'keterangan', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 160
+        && data.tamuDari in ['CPW', 'CPP']
+        && data.hubungan is string && data.hubungan.size() >= 1 && data.hubungan.size() <= 60
+        && data.jenisUndangan in ['Cetak', 'Digital']
+        && (data.jumlahTamu is int && data.jumlahTamu >= 1 && data.jumlahTamu <= 50)
+        && data.status in ['Belum', 'Terkirim']
+        && data.rsvpStatus in ['Menunggu', 'Hadir', 'Berhalangan']
+        && data.keterangan is string && data.keterangan.size() <= 300
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKuaRequirementItem(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'side', 'order', 'label', 'price', 'done', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'side', 'order', 'label', 'price', 'done', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.side in ['CPW', 'CPP']
+        && (data.order is int && data.order >= 1 && data.order <= 100)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 200
+        && isNonNegNumber(data.price)
+        && data.done is bool
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKuaWorkflowStep(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'side', 'stepNumber', 'title', 'note', 'done', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'side', 'stepNumber', 'title', 'note', 'done', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.side in ['CPW', 'CPP']
+        && (data.stepNumber is int && data.stepNumber >= 1 && data.stepNumber <= 100)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.note is string && data.note.size() <= 300
+        && data.done is bool
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVendorItem(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'name', 'categoryId', 'contact', 'packageDesc', 'estimatedPrice', 'agreedPrice', 'deposit', 'dealStatus', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'name', 'categoryId', 'contact', 'packageDesc', 'estimatedPrice', 'agreedPrice', 'deposit', 'paymentDeadline', 'lastNotifiedDate', 'dealStatus', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isValidCategoryKey(data.categoryId)
+        && data.contact is string && data.contact.size() <= 120
+        && data.packageDesc is string && data.packageDesc.size() <= 500
+        && isNonNegNumber(data.estimatedPrice)
+        && isNonNegNumber(data.agreedPrice)
+        && isNonNegNumber(data.deposit)
+        && (!('paymentDeadline' in data) || isValidIsoDateOrEmpty(data.paymentDeadline))
+        && (!('lastNotifiedDate' in data) || isValidIsoDateOrEmpty(data.lastNotifiedDate))
+        && data.dealStatus in ['Survei', 'Shortlist', 'Deal', 'Batal']
+        && data.notes is string && data.notes.size() <= 500
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChecklistTask(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'title', 'category', 'priority', 'dueDate', 'pic', 'completed', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'title', 'category', 'priority', 'dueDate', 'lastNotifiedDate', 'pic', 'completed', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.priority in ['Tinggi', 'Sedang', 'Rendah']
+        && isValidIsoDateOrEmpty(data.dueDate)
+        && (!('lastNotifiedDate' in data) || isValidIsoDateOrEmpty(data.lastNotifiedDate))
+        && data.pic in ['CPW', 'CPP', 'Bersama']
+        && data.completed is bool
+        && data.notes is string && data.notes.size() <= 400
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimelineEvent(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'title', 'phase', 'date', 'pic', 'completed', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'title', 'phase', 'date', 'lastNotifiedDate', 'pic', 'completed', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 80
+        && isValidIsoDateOrEmpty(data.date)
+        && (!('lastNotifiedDate' in data) || isValidIsoDateOrEmpty(data.lastNotifiedDate))
+        && data.pic in ['CPW', 'CPP', 'Bersama']
+        && data.completed is bool
+        && data.notes is string && data.notes.size() <= 400
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaharItem(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'namaBarang', 'spesifikasi', 'anggaran', 'realisasi', 'status', 'keterangan', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'namaBarang', 'spesifikasi', 'anggaran', 'realisasi', 'status', 'keterangan', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160
+        && data.spesifikasi is string && data.spesifikasi.size() <= 240
+        && isNonNegNumber(data.anggaran)
+        && isNonNegNumber(data.realisasi)
+        && isValidItemStatus(data.status)
+        && data.keterangan is string && data.keterangan.size() <= 400
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationRecipient(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'email', 'label', 'role', 'active', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'email', 'label', 'role', 'active', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isMainWorkspace(data.workspaceId)
+        && isValidEmail(data.email)
+        && data.label is string && data.label.size() <= 80
+        && data.role in ['Utama', 'Pasangan', 'Tambahan']
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Shared Couple Workspace (/workspaces/main)
+    match /workspaces/{workspaceId} {
+      allow get: if isAllowedCouple() && isValidId(workspaceId) && isMainWorkspace(workspaceId);
+      allow list: if false;
+      allow create: if isAllowedCouple()
+        && isValidId(workspaceId)
+        && isMainWorkspace(workspaceId)
+        && isValidWeddingWorkspace(incoming(), workspaceId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAllowedCouple()
+        && isValidId(workspaceId)
+        && isMainWorkspace(workspaceId)
+        && isValidWeddingWorkspace(incoming(), workspaceId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['groomName', 'brideName', 'weddingDate', 'weddingBudget', 'seserahanBudget', 'optionsInitialized', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+
+      match /plannerOptions/{optionId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(optionId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(optionId)
+          && isValidPlannerOption(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(optionId)
+          && isValidPlannerOption(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['group', 'key', 'label', 'order', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(optionId) && existing().workspaceId == workspaceId;
+      }
+
+      match /budgetItems/{itemId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidBudgetItem(incoming(), workspaceId)
+          && (!('lastNotifiedDate' in incoming()) || incoming().lastNotifiedDate == '')
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidBudgetItem(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'name', 'status', 'budget', 'realisasi', 'dpLunas', 'deadline', 'notes', 'vendorId', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+      }
+
+      match /seserahanItems/{itemId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidSeserahanItem(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidSeserahanItem(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'barang', 'brand', 'anggaran', 'realisasi', 'status', 'keterangan', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+      }
+
+      match /guests/{guestId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(guestId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(guestId)
+          && isValidGuestItem(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(guestId)
+          && isValidGuestItem(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'tamuDari', 'hubungan', 'jenisUndangan', 'jumlahTamu', 'status', 'rsvpStatus', 'keterangan', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(guestId) && existing().workspaceId == workspaceId;
+      }
+
+      match /kuaRequirements/{itemId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidKuaRequirementItem(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidKuaRequirementItem(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['side', 'order', 'label', 'price', 'done', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+      }
+
+      match /kuaWorkflowSteps/{stepId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(stepId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(stepId)
+          && isValidKuaWorkflowStep(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(stepId)
+          && isValidKuaWorkflowStep(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['side', 'stepNumber', 'title', 'note', 'done', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(stepId) && existing().workspaceId == workspaceId;
+      }
+
+      match /vendors/{vendorId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(vendorId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(vendorId)
+          && isValidVendorItem(incoming(), workspaceId)
+          && (!('lastNotifiedDate' in incoming()) || incoming().lastNotifiedDate == '')
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(vendorId)
+          && isValidVendorItem(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'categoryId', 'contact', 'packageDesc', 'estimatedPrice', 'agreedPrice', 'deposit', 'paymentDeadline', 'dealStatus', 'notes', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(vendorId) && existing().workspaceId == workspaceId;
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(taskId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(taskId)
+          && isValidChecklistTask(incoming(), workspaceId)
+          && (!('lastNotifiedDate' in incoming()) || incoming().lastNotifiedDate == '')
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(taskId)
+          && isValidChecklistTask(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'priority', 'dueDate', 'pic', 'completed', 'notes', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(taskId) && existing().workspaceId == workspaceId;
+      }
+
+      match /timelineEvents/{eventId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(eventId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(eventId)
+          && isValidTimelineEvent(incoming(), workspaceId)
+          && (!('lastNotifiedDate' in incoming()) || incoming().lastNotifiedDate == '')
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(eventId)
+          && isValidTimelineEvent(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'phase', 'date', 'pic', 'completed', 'notes', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(eventId) && existing().workspaceId == workspaceId;
+      }
+
+      match /maharItems/{itemId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidMaharItem(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(itemId)
+          && isValidMaharItem(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['namaBarang', 'spesifikasi', 'anggaran', 'realisasi', 'status', 'keterangan', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(itemId) && existing().workspaceId == workspaceId;
+      }
+
+      match /notificationRecipients/{recipientId} {
+        allow get: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(recipientId) && existing().workspaceId == workspaceId;
+        allow list: if isAllowedCouple() && isMainWorkspace(workspaceId) && resource.data.workspaceId == workspaceId;
+        allow create: if isAllowedCouple()
+          && isValidId(recipientId)
+          && isValidNotificationRecipient(incoming(), workspaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(workspaceId);
+        allow update: if isAllowedCouple()
+          && isValidId(recipientId)
+          && isValidNotificationRecipient(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'label', 'role', 'active', 'updatedBy', 'updatedAt'])
+          && parentWorkspaceExists(workspaceId);
+        allow delete: if isAllowedCouple() && isMainWorkspace(workspaceId) && isValidId(recipientId) && existing().workspaceId == workspaceId;
+      }
+
+      // Server-only metadata (test-email 1-minute cooldown & cron tracking)
+      match /notificationMeta/{metaId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Legacy read-only per-user path retained strictly for zero-data-loss automatic migration
+    match /users/{userId} {
+      allow get: if isAllowedCouple() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create, update, delete: if false;
+
+      match /plannerOptions/{optionId} {
+        allow get: if isAllowedCouple() && isValidId(optionId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /budgetItems/{itemId} {
+        allow get: if isAllowedCouple() && isValidId(itemId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /seserahanItems/{itemId} {
+        allow get: if isAllowedCouple() && isValidId(itemId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /guests/{guestId} {
+        allow get: if isAllowedCouple() && isValidId(guestId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /kuaRequirements/{itemId} {
+        allow get: if isAllowedCouple() && isValidId(itemId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /kuaWorkflowSteps/{stepId} {
+        allow get: if isAllowedCouple() && isValidId(stepId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /vendors/{vendorId} {
+        allow get: if isAllowedCouple() && isValidId(vendorId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /tasks/{taskId} {
+        allow get: if isAllowedCouple() && isValidId(taskId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /timelineEvents/{eventId} {
+        allow get: if isAllowedCouple() && isValidId(eventId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+      match /maharItems/{itemId} {
+        allow get: if isAllowedCouple() && isValidId(itemId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow list: if isAllowedCouple() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+    }
+  }
+}

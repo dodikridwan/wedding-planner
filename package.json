@@ -1,0 +1,35 @@
+{
+  "name": "wedding-planner",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "lint": "tsc --noEmit && eslint firestore.rules",
+    "test": "tsx --test firestore.rules.test.ts src/utils/access.test.ts src/utils/backNavigation.test.ts src/utils/calculations.test.ts src/utils/categories.test.ts src/utils/pdfSummary.test.ts src/utils/theme.test.ts src/utils/themeInterpolation.test.ts src/utils/themeSwitchParticles.test.ts src/utils/workspaceMode.test.ts worker/ogMeta.test.ts worker/reminderEngine.test.ts worker/agentApi.test.ts"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "eslint": "^10.17.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  }
+}
